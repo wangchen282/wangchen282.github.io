@@ -4,6 +4,7 @@ project:
   resources:
     - files/**
     - CNAME
+    - kindle.html
 
 website:
   title: "Chen Wang"

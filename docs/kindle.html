@@ -13,7 +13,7 @@ th{font-size:.56em;letter-spacing:.08em}
 td{border-top:1px solid #aaa}
 span{display:inline-block;border-radius:50%}
 #today{background:black;color:white;font-weight:bold}
-#clock,thead{cursor:pointer}
+#clock,#month,thead{cursor:pointer}
 </style></head><body>
 <div id="face"><div id="top"><div id="clock" title="Switch 12/24 hours"></div><div id="day"></div></div>
 <div id="bottom"><div id="month"></div><table id="grid"></table></div></div>
@@ -37,9 +37,9 @@ if(el('clock').innerHTML!==time)el('clock').innerHTML=time;
 if(last!==key){
 last=key;
 var w=document.documentElement.clientWidth,H=document.documentElement.clientHeight,wide=w>H*1.23,
-b=Math.min(wide?w*.48:w*.91,wide?H*.99:H*.81),a=wide?Math.min(w*.43,H*.85):b,
+b=Math.min(wide?w*.48:w*.91,wide?H*.99:H*.78),a=wide?Math.min(w*.43,H*.85):b,
 first=(new Date(y,m,1).getDay()+7-start)%7,n=new Date(y,m+1,0).getDate(),rows=Math.ceil((first+n)/7),
-r=Math.min(b*.137,(H*(wide ? 0.76:.52))/rows),s=Math.floor(Math.min(r*.88,b*.119)),
+r=Math.min(b*.137,(H*(wide ? 0.74:.445))/rows),s=Math.floor(Math.min(r*.88,b*.119)),
 html='<thead><tr>',i,j;
 for(i=0;i<7;i++)html+='<th>'+days[(i+start)%7].slice(0,3).toUpperCase()+'</th>';
 html+='</tr></thead><tbody>';
@@ -58,7 +58,7 @@ el('month').innerHTML=months[m]+' '+y;
 el('month').style.cssText='font-size:'+b*.083+'px;line-height:'+b*.139+'px';
 el('clock').style.fontSize=a*.293+'px';
 el('day').style.fontSize=a*.048+'px';
-el('top').style.cssText='width:'+a+'px;'+(wide?'display:inline-block;vertical-align:middle;margin-right:'+w*.04+'px':'padding-bottom:'+b*.065+'px');
+el('top').style.cssText='width:'+a+'px;'+(wide?'display:inline-block;vertical-align:middle;margin-right:'+w*.04+'px':'padding-bottom:'+b*.05+'px');
 el('bottom').style.cssText='width:'+b+'px;'+(wide?'display:inline-block;vertical-align:middle':'');
 el('face').style.width=(wide?a+b+w*.04+1:b)+'px';
 el('face').style.left=(w-el('face').offsetWidth)/2+'px';
@@ -67,5 +67,25 @@ el('face').style.top=Math.max(0,(H-el('face').offsetHeight)/2)+'px';
 clearTimeout(timer);timer=setTimeout(show,60100-d.getUTCSeconds()*1000-d.getUTCMilliseconds());
 }
 el('clock').onclick=function(){military=!military;try{localStorage.fullDay=military}catch(e){}show()};
+var notice;
+function report(message){
+ var m=el('month');
+ clearTimeout(notice);
+ m.innerHTML=message;
+ notice=setTimeout(function(){last='';show()},3500);
+}
+function failed(){report('Fullscreen failed')}
+function active(){return document.fullscreenElement||document.webkitFullscreenElement||document.webkitCurrentFullScreenElement||document.webkitIsFullScreen}
+el('month').onclick=function(){
+ var root=document.documentElement,exit=active(),target=exit?document:root;
+ var fn=exit?(document.exitFullscreen||document.webkitExitFullscreen||document.webkitCancelFullScreen):(root.requestFullscreen||root.webkitRequestFullscreen||root.webkitRequestFullScreen);
+ if(!fn){report('No fullscreen');return}
+ try{
+ var result=fn.call(target);
+ if(result&&result.then)result.then(function(){last='';show()},failed);
+ }catch(err){failed()}
+};
+document.onfullscreenerror=document.onwebkitfullscreenerror=failed;
+document.onfullscreenchange=document.onwebkitfullscreenchange=function(){last='';show()};
 window.onresize=function(){last='';show()};window.onfocus=show;show();
 </script></body></html>

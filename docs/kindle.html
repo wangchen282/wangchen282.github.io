@@ -23,9 +23,16 @@ var days='Sunday Monday Tuesday Wednesday Thursday Friday Saturday'.split(' '),
 months='January February March April May June July August September October November December'.split(' '),
 start=0,military=false,last='',timer;
 try{start=Number(localStorage.weekStart)||0;military=localStorage.fullDay==='true'}catch(e){}
+// Current US Pacific rules, independent of browser time zone and Intl support.
+function pacific(now){
+var year=now.getUTCFullYear(),ms=now.getTime();
+var march=Date.UTC(year,2,14-new Date(Date.UTC(year,2,14)).getUTCDay(),10);
+var november=Date.UTC(year,10,7-new Date(Date.UTC(year,10,7)).getUTCDay(),9);
+return new Date(ms-(ms>=march&&ms<november?7:8)*3600000);
+}
 function show(){
-var d=new Date(),h=d.getHours(),m=d.getMonth(),y=d.getFullYear(),date=d.getDate(),key=d.toDateString();
-var time=(military?('0'+h).slice(-2):(h%12||12))+':'+('0'+d.getMinutes()).slice(-2)+(military?'':'<small>'+(h<12?'AM':'PM')+'</small>');
+var d=pacific(new Date()),h=d.getUTCHours(),m=d.getUTCMonth(),y=d.getUTCFullYear(),date=d.getUTCDate(),key=y+"-"+m+"-"+date;
+var time=(military?('0'+h).slice(-2):(h%12||12))+':'+('0'+d.getUTCMinutes()).slice(-2)+(military?'':'<small>'+(h<12?'AM':'PM')+'</small>');
 if(el('clock').innerHTML!==time)el('clock').innerHTML=time;
 if(last!==key){
 last=key;
@@ -46,7 +53,7 @@ el('grid').innerHTML=html+'</tbody>';
 el('grid').style.fontSize=Math.min(b*.062,r*.54)+'px';
 el('grid').getElementsByTagName('thead')[0].style.height=b*.09+'px';
 el('grid').getElementsByTagName('thead')[0].onclick=function(){start=1-start;try{localStorage.weekStart=start}catch(e){}last='';show()};
-el('day').innerHTML=days[d.getDay()]+' &middot; '+date;
+el('day').innerHTML=days[d.getUTCDay()]+' &middot; '+date;
 el('month').innerHTML=months[m]+' '+y;
 el('month').style.cssText='font-size:'+b*.083+'px;line-height:'+b*.139+'px';
 el('clock').style.fontSize=a*.293+'px';
@@ -57,7 +64,7 @@ el('face').style.width=(wide?a+b+w*.04+1:b)+'px';
 el('face').style.left=(w-el('face').offsetWidth)/2+'px';
 el('face').style.top=Math.max(0,(H-el('face').offsetHeight)/2)+'px';
 }
-clearTimeout(timer);timer=setTimeout(show,60100-d.getSeconds()*1000-d.getMilliseconds());
+clearTimeout(timer);timer=setTimeout(show,60100-d.getUTCSeconds()*1000-d.getUTCMilliseconds());
 }
 el('clock').onclick=function(){military=!military;try{localStorage.fullDay=military}catch(e){}show()};
 window.onresize=function(){last='';show()};window.onfocus=show;show();

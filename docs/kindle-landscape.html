@@ -1,0 +1,106 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Paper Calendar</title>
+<style>
+*{margin:0;padding:0;border:0}
+body{background:white;color:black;text-align:center;font-family:Arial,sans-serif}
+html,body{overflow:hidden}
+#face{position:absolute;-webkit-transform-origin:50% 50%;transform-origin:50% 50%}
+#day{cursor:pointer}
+#clock{font-weight:bold;letter-spacing:-.055em;white-space:nowrap;line-height:1}
+small{font-size:.19em;letter-spacing:0;margin-left:.35em}
+#day{text-transform:uppercase;font-weight:bold;letter-spacing:.17em}
+#month{font-family:Georgia,serif;border-top:3px solid black;border-bottom:1px solid black}
+table{width:100%;border-collapse:collapse;table-layout:fixed}
+th{font-size:.56em;letter-spacing:.08em}
+td{border-top:1px solid #aaa}
+span{display:inline-block;border-radius:50%}
+#today{background:black;color:white;font-weight:bold}
+#clock,#month,thead{cursor:pointer}
+</style></head><body>
+<div id="face"><div id="top"><div id="clock" title="Switch 12/24 hours"></div><div id="day"></div></div>
+<div id="bottom"><div id="month"></div><table id="grid"></table></div></div>
+<script>
+function el(id){return document.getElementById(id)}
+var days='Sunday Monday Tuesday Wednesday Thursday Friday Saturday'.split(' '),
+months='January February March April May June July August September October November December'.split(' '),
+start=0,military=false,last='',timer;
+try{start=Number(localStorage.weekStart)||0;military=localStorage.fullDay==='true'}catch(e){}
+// Current US Pacific rules, independent of browser time zone and Intl support.
+function pacific(now){
+var year=now.getUTCFullYear(),ms=now.getTime();
+var march=Date.UTC(year,2,14-new Date(Date.UTC(year,2,14)).getUTCDay(),10);
+var november=Date.UTC(year,10,7-new Date(Date.UTC(year,10,7)).getUTCDay(),9);
+return new Date(ms-(ms>=march&&ms<november?7:8)*3600000);
+}
+// The device turns counterclockwise with the USB port to the right.
+var landscape=true;
+try{landscape=localStorage.paperOrientation!=='portrait'}catch(e){}
+el('day').title='Switch portrait / landscape';
+el('day').onclick=function(){
+ landscape=!landscape;
+ try{localStorage.paperOrientation=landscape?'landscape':'portrait'}catch(e){}
+ last='';show();
+};
+function show(){
+var d=pacific(new Date()),h=d.getUTCHours(),m=d.getUTCMonth(),y=d.getUTCFullYear(),date=d.getUTCDate(),key=y+"-"+m+"-"+date;
+var time=(military?('0'+h).slice(-2):(h%12||12))+':'+('0'+d.getUTCMinutes()).slice(-2)+(military?'':'<small>'+(h<12?'AM':'PM')+'</small>');
+if(el('clock').innerHTML!==time)el('clock').innerHTML=time;
+if(last!==key){
+last=key;
+var W=document.documentElement.clientWidth,V=document.documentElement.clientHeight,
+rotate=landscape&&V>W,w=rotate?V:W,H=rotate?W:V,wide=landscape||w>H*1.23,
+b=Math.min(wide?w*.54:w*.91,wide?H*.99:H*.78),a=wide?Math.min(w*.39,H*.85):b,
+first=(new Date(y,m,1).getDay()+7-start)%7,n=new Date(y,m+1,0).getDate(),rows=Math.ceil((first+n)/7),
+r=Math.min(b*.137,(H*(wide ? 0.74:.445))/rows),s=Math.floor(Math.min(r*.88,b*.119)),
+html='<thead><tr>',i,j;
+for(i=0;i<7;i++)html+='<th>'+days[(i+start)%7].slice(0,3).toUpperCase()+'</th>';
+html+='</tr></thead><tbody>';
+for(i=0;i<rows*7;i++){
+j=i-first+1;
+if(i%7===0)html+='<tr style="height:'+r+'px">';
+html+='<td>'+(j>0&&j<=n?'<span '+(date===j?'id="today"':'')+' style="width:'+s+'px;line-height:'+s+'px">'+j+'</span>':'')+'</td>';
+if(i%7===6)html+='</tr>';
+}
+el('grid').innerHTML=html+'</tbody>';
+el('grid').style.fontSize=Math.min(b*.062,r*.54)+'px';
+el('grid').getElementsByTagName('thead')[0].style.height=b*.09+'px';
+el('grid').getElementsByTagName('thead')[0].onclick=function(){start=1-start;try{localStorage.weekStart=start}catch(e){}last='';show()};
+el('day').innerHTML=days[d.getUTCDay()]+' &middot; '+date;
+el('month').innerHTML=months[m]+' '+y;
+el('month').style.cssText='font-size:'+b*.083+'px;line-height:'+b*.139+'px';
+el('clock').style.fontSize=a*.293+'px';
+el('day').style.fontSize=a*.048+'px';
+el('top').style.cssText='width:'+a+'px;'+(wide?'display:inline-block;vertical-align:middle;margin-right:'+w*.04+'px':'padding-bottom:'+b*.05+'px');
+el('bottom').style.cssText='width:'+b+'px;'+(wide?'display:inline-block;vertical-align:middle':'');
+el('face').style.width=(wide?a+b+w*.04+1:b)+'px';
+var angle=rotate?'rotate(90deg)':'none';
+el('face').style.webkitTransform=angle;
+el('face').style.transform=angle;
+el('face').style.left=(W-el('face').offsetWidth)/2+'px';
+el('face').style.top=(V-el('face').offsetHeight)/2+'px';
+}
+clearTimeout(timer);timer=setTimeout(show,60100-d.getUTCSeconds()*1000-d.getUTCMilliseconds());
+}
+el('clock').onclick=function(){military=!military;try{localStorage.fullDay=military}catch(e){}show()};
+var notice;
+function report(message){
+ var m=el('month');
+ clearTimeout(notice);
+ m.innerHTML=message;
+ notice=setTimeout(function(){last='';show()},3500);
+}
+function failed(){report('Fullscreen failed')}
+function active(){return document.fullscreenElement||document.webkitFullscreenElement||document.webkitCurrentFullScreenElement||document.webkitIsFullScreen}
+el('month').onclick=function(){
+ var root=document.documentElement,exit=active(),target=exit?document:root;
+ var fn=exit?(document.exitFullscreen||document.webkitExitFullscreen||document.webkitCancelFullScreen):(root.requestFullscreen||root.webkitRequestFullscreen||root.webkitRequestFullScreen);
+ if(!fn){report('No fullscreen');return}
+ try{
+ var result=fn.call(target);
+ if(result&&result.then)result.then(function(){last='';show()},failed);
+ }catch(err){failed()}
+};
+document.onfullscreenerror=document.onwebkitfullscreenerror=failed;
+document.onfullscreenchange=document.onwebkitfullscreenchange=function(){last='';show()};
+window.onresize=function(){last='';show()};window.onfocus=show;show();
+</script></body></html>

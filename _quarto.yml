@@ -5,6 +5,7 @@ project:
     - files/**
     - CNAME
     - kindle.html
+    - kindle-landscape.html
 
 website:
   title: "Chen Wang"
